@@ -1,0 +1,77 @@
+version: '3.8'
+
+services:
+  mqtt-broker:
+    image: eclipse-mosquitto:2.0.18
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mqtt/config:/mosquitto/config
+      - ./mqtt/data:/mosquitto/data
+      - ./mqtt/log:/mosquitto/log
+    networks:
+      - monitoring-network
+
+  redis:
+    image: redis:7.2-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - monitoring-network
+
+  data-ingestion:
+    build: ./data-ingestion
+    ports:
+      - "8000:8000"
+    environment:
+      - MQTT_BROKER=mqtt-broker
+      - MQTT_PORT=1883
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      - mqtt-broker
+      - redis
+    volumes:
+      - ./data-ingestion:/app
+    networks:
+      - monitoring-network
+
+  analytics-engine:
+    build: ./analytics-engine
+    ports:
+      - "8001:8000"
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - DATA_INGESTION_URL=http://data-ingestion:8000
+    depends_on:
+      - redis
+      - data-ingestion
+    volumes:
+      - ./analytics-engine:/app
+    networks:
+      - monitoring-network
+
+  dashboard-client:
+    build: ./dashboard-client
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_BASE_URL=http://localhost:8000
+    depends_on:
+      - data-ingestion
+    volumes:
+      - ./dashboard-client:/app
+      - /app/node_modules
+    networks:
+      - monitoring-network
+
+volumes:
+  redis-data:
+
+networks:
+  monitoring-network:
+    driver: bridge

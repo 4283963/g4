@@ -1,0 +1,12 @@
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+paho-mqtt==1.6.1
+redis==5.0.1
+numpy==1.26.3
+pydantic==2.5.3
+python-multipart==0.0.6
+websockets==12.0
+msgpack==1.0.7
+orjson==3.9.10
+gzip==0.1.0
+aiofiles==23.2.1
